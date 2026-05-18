@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Stellar Expense Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --border: #1e1e2e;
+      --accent: #7c3aed;
+      --accent2: #06b6d4;
+      --danger: #ef4444;
+      --success: #10b981;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --card: #13131f;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Animated background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(124,58,237,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124,58,237,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .glow-orb {
+      position: fixed;
+      width: 500px; height: 500px;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.15;
+    }
+    .glow-orb.one { background: var(--accent); top: -100px; right: -100px; }
+    .glow-orb.two { background: var(--accent2); bottom: -100px; left: -100px; }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 48px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .logo-text h1 {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .logo-text p {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+    }
+
+    /* Wallet button */
+    #connectBtn {
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: 0.5px;
+    }
+    #connectBtn:hover {
+      background: var(--accent);
+      color: white;
+    }
+    #connectBtn.connected {
+      border-color: var(--success);
+      color: var(--success);
+    }
+    #connectBtn.connected:hover {
+      background: var(--success);
+      color: white;
+    }
+
+    /* Contract input */
+    .contract-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+
+    .contract-bar label {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      white-space: nowrap;
+    }
+
+    .contract-bar input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--accent2);
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      outline: none;
+      min-width: 200px;
+    }
+
+    .contract-bar input::placeholder { color: var(--muted); }
+
+    /* Stats row */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .stat-card:hover { border-color: var(--accent); }
+
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .stat-value {
+      font-size: 28px;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--text), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Add expense form */
+    .form-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 32px;
+    }
+
+    .form-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      margin-bottom: 16px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+
+    .field label {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .field input, .field select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .field input:focus, .field select:focus { border-color: var(--accent); }
+    .field select option { background: var(--surface); }
+
+    .btn-add {
+      background: linear-gradient(135deg, var(--accent), #6d28d9);
+      border: none;
+      color: white;
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-family: 'Syne', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn-add:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-add:active { transform: translateY(0); }
+    .btn-add:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Expense list */
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .list-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .btn-refresh {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-family: 'Space Mono', monospace;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-refresh:hover { border-color: var(--accent2); color: var(--accent2); }
+
+    .expense-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .expense-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      transition: border-color 0.2s, transform 0.15s;
+      animation: slideIn 0.3s ease forwards;
+    }
+    .expense-item:hover { border-color: var(--border); transform: translateX(4px); }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(-10px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .category-badge {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: 'Space Mono', monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+
+    .cat-food     { background: rgba(251,191,36,0.15); color: #fbbf24; }
+    .cat-transport{ background: rgba(6,182,212,0.15);  color: #06b6d4; }
+    .cat-bills    { background: rgba(239,68,68,0.15);  color: #ef4444; }
+    .cat-shopping { background: rgba(16,185,129,0.15); color: #10b981; }
+    .cat-health   { background: rgba(236,72,153,0.15); color: #ec4899; }
+    .cat-other    { background: rgba(148,163,184,0.15);color: #94a3b8; }
+
+    .expense-info { flex: 1; }
+    .expense-title { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+    .expense-id {
+      font-size: 10px;
+      color: var(--muted);
+      font-family: 'Space Mono', monospace;
+    }
+
+    .expense-amount {
+      font-size: 18px;
+      font-weight: 800;
+      font-family: 'Space Mono', monospace;
+      color: var(--accent2);
+    }
+
+    .btn-delete {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .btn-delete:hover {
+      background: rgba(239,68,68,0.1);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+    }
+    .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+    .empty-state p { font-family: 'Space Mono', monospace; font-size: 13px; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 24px; right: 24px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      z-index: 999;
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.3s;
+      max-width: 300px;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.success { border-color: var(--success); color: var(--success); }
+    #toast.error   { border-color: var(--danger);  color: var(--danger); }
+
+    /* Loading spinner */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(255,255,255,0.2);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr 1fr; }
+      .btn-add { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="glow-orb one"></div>
+<div class="glow-orb two"></div>
+
+<div class="container">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-icon">💸</div>
+      <div class="logo-text">
+        <h1>Expense Tracker</h1>
+        <p>POWERED BY STELLAR BLOCKCHAIN</p>
+      </div>
+    </div>
+    <button id="connectBtn" onclick="connectWallet()">Connect Wallet</button>
+  </header>
+
+  <!-- Contract ID bar -->
+  <div class="contract-bar">
+    <label>CONTRACT ID</label>
+    <input type="text" id="contractId"
+      placeholder="Paste your Contract ID here..."
+      value=""/>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Total Expenses</div>
+      <div class="stat-value" id="statCount">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Amount</div>
+      <div class="stat-value" id="statTotal">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Network</div>
+      <div class="stat-value" style="font-size:16px; margin-top:4px;">TESTNET</div>
+    </div>
+  </div>
+
+  <!-- Add Expense Form -->
+  <div class="form-card">
+    <div class="form-title">// Add New Expense</div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Title</label>
+        <input type="text" id="inputTitle" placeholder="e.g. Lunch"/>
+      </div>
+      <div class="field">
+        <label>Amount</label>
+        <input type="number" id="inputAmount" placeholder="e.g. 50000" min="0"/>
+      </div>
+      <div class="field">
+        <label>Category</label>
+        <select id="inputCategory">
+          <option value="Food">🍜 Food</option>
+          <option value="Transport">🚗 Transport</option>
+          <option value="Bills">📄 Bills</option>
+          <option value="Shopping">🛍️ Shopping</option>
+          <option value="Health">💊 Health</option>
+          <option value="Other">📦 Other</option>
+        </select>
+      </div>
+      <button class="btn-add" id="addBtn" onclick="addExpense()">+ Add</button>
+    </div>
+  </div>
+
+  <!-- Expense List -->
+  <div>
+    <div class="list-header">
+      <div class="list-title">// Expenses on Chain</div>
+      <button class="btn-refresh" onclick="loadExpenses()">↻ Refresh</button>
+    </div>
+    <div class="expense-list" id="expenseList">
+      <div class="empty-state">
+        <div class="icon">🔗</div>
+        <p>Enter your Contract ID and click Refresh</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Stellar SDK -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/stellar-sdk/12.3.0/stellar-sdk.min.js"></script>
+
+<script>
+  const NETWORK_PASSPHRASE = StellarSdk.Networks.TESTNET;
+  const RPC_URL = "https://soroban-testnet.stellar.org";
+
+  let walletAddress = null;
+
+  // ── Wallet ──────────────────────────────────────────────
+  async function connectWallet() {
+    try {
+      if (typeof window.freighter === "undefined") {
+        toast("Freighter wallet not found. Please install the extension.", "error");
+        return;
+      }
+      await window.freighter.requestAccess();
+      walletAddress = await window.freighter.getPublicKey();
+      const btn = document.getElementById("connectBtn");
+      btn.textContent = walletAddress.slice(0,6) + "..." + walletAddress.slice(-4);
+      btn.classList.add("connected");
+      toast("Wallet connected!", "success");
+    } catch(e) {
+      toast("Failed to connect wallet: " + e.message, "error");
+    }
+  }
+
+  // ── Helpers ─────────────────────────────────────────────
+  function getContractId() {
+    return document.getElementById("contractId").value.trim();
+  }
+
+  function getServer() {
+    return new StellarSdk.SorobanRpc.Server(RPC_URL);
+  }
+
+  function toast(msg, type = "") {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.className = "show " + type;
+    setTimeout(() => { el.className = ""; }, 3500);
+  }
+
+  function getCategoryClass(cat) {
+    const map = {
+      Food: "cat-food", Transport: "cat-transport",
+      Bills: "cat-bills", Shopping: "cat-shopping",
+      Health: "cat-health", Other: "cat-other"
+    };
+    return map[cat] || "cat-other";
+  }
+
+  // ── Load Expenses ────────────────────────────────────────
+  async function loadExpenses() {
+    const contractId = getContractId();
+    if (!contractId) { toast("Please enter a Contract ID first", "error"); return; }
+
+    const listEl = document.getElementById("expenseList");
+    listEl.innerHTML = `<div class="empty-state"><div class="spinner"></div></div>`;
+
+    try {
+      const server = getServer();
+      const contract = new StellarSdk.Contract(contractId);
+
+      const account = new StellarSdk.Account(
+        "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN", "0"
+      );
+
+      const tx = new StellarSdk.TransactionBuilder(account, {
+        fee: "100",
+        networkPassphrase: NETWORK_PASSPHRASE,
+      })
+        .addOperation(contract.call("get_expenses"))
+        .setTimeout(30)
+        .build();
+
+      const result = await server.simulateTransaction(tx);
+
+      if (StellarSdk.SorobanRpc.Api.isSimulationError(result)) {
+        throw new Error(result.error);
+      }
+
+      const expenses = parseExpenses(result.result?.retval);
+      renderExpenses(expenses);
+      document.getElementById("statCount").textContent = expenses.length;
+
+      // get total
+      await loadTotal();
+
+    } catch(e) {
+      listEl.innerHTML = `<div class="empty-state"><div class="icon">⚠️</div><p>${e.message}</p></div>`;
+      toast("Failed to load: " + e.message, "error");
+    }
+  }
+
+  async function loadTotal() {
+    const contractId = getContractId();
+    if (!contractId) return;
+    try {
+      const server = getServer();
+      const contract = new StellarSdk.Contract(contractId);
+      const account = new StellarSdk.Account(
+        "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN", "0"
+      );
+      const tx = new StellarSdk.TransactionBuilder(account, {
+        fee: "100", networkPassphrase: NETWORK_PASSPHRASE,
+      }).addOperation(contract.call("get_total")).setTimeout(30).build();
+
+      const result = await server.simulateTransaction(tx);
+      if (!StellarSdk.SorobanRpc.Api.isSimulationError(result)) {
+        const val = result.result?.retval;
+        if (val) {
+          document.getElementById("statTotal").textContent =
+            Number(val.u64() ?? 0).toLocaleString();
+        }
+      }
+    } catch(_) {}
+  }
+
+  function parseExpenses(retval) {
+    if (!retval) return [];
+    try {
+      const vec = retval.vec();
+      if (!vec) return [];
+      return vec.map(item => {
+        const map = item.map();
+        const get = key => {
+          const entry = map?.find(e => e.key.sym?.() === key || e.key.str?.() === key);
+          return entry?.val;
+        };
+        return {
+          id:       get("id")?.u64?.()?.toString()   ?? "?",
+          title:    get("title")?.str?.()             ?? "Unknown",
+          amount:   Number(get("amount")?.u64?.() ?? 0),
+          category: get("category")?.str?.()          ?? "Other",
+        };
+      });
+    } catch(e) {
+      console.warn("parse error", e);
+      return [];
+    }
+  }
+
+  function renderExpenses(expenses) {
+    const listEl = document.getElementById("expenseList");
+    if (!expenses.length) {
+      listEl.innerHTML = `<div class="empty-state"><div class="icon">📭</div><p>No expenses recorded yet</p></div>`;
+      return;
+    }
+    listEl.innerHTML = expenses.map((exp, i) => `
+      <div class="expense-item" style="animation-delay:${i * 0.05}s">
+        <span class="category-badge ${getCategoryClass(exp.category)}">${exp.category}</span>
+        <div class="expense-info">
+          <div class="expense-title">${exp.title}</div>
+          <div class="expense-id">ID: ${exp.id}</div>
+        </div>
+        <div class="expense-amount">${exp.amount.toLocaleString()}</div>
+        <button class="btn-delete" onclick="deleteExpense('${exp.id}')" title="Delete">✕</button>
+      </div>
+    `).join("");
+  }
+
+  // ── Add Expense ──────────────────────────────────────────
+  async function addExpense() {
+    const contractId = getContractId();
+    if (!contractId) { toast("Please enter a Contract ID first", "error"); return; }
+    if (!walletAddress) { toast("Please connect your Freighter wallet first", "error"); return; }
+
+    const title    = document.getElementById("inputTitle").value.trim();
+    const amount   = parseInt(document.getElementById("inputAmount").value);
+    const category = document.getElementById("inputCategory").value;
+
+    if (!title)      { toast("Please enter a title", "error"); return; }
+    if (!amount || amount <= 0) { toast("Please enter a valid amount", "error"); return; }
+
+    const btn = document.getElementById("addBtn");
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>';
+
+    try {
+      const server  = getServer();
+      const contract = new StellarSdk.Contract(contractId);
+      const account  = await server.getAccount(walletAddress);
+
+      const tx = new StellarSdk.TransactionBuilder(account, {
+        fee: "100000",
+        networkPassphrase: NETWORK_PASSPHRASE,
+      })
+        .addOperation(contract.call(
+          "add_expense",
+          StellarSdk.nativeToScVal(title,    { type: "string" }),
+          StellarSdk.nativeToScVal(amount,   { type: "u64"    }),
+          StellarSdk.nativeToScVal(category, { type: "string" }),
+        ))
+        .setTimeout(30)
+        .build();
+
+      const simResult = await server.simulateTransaction(tx);
+      if (StellarSdk.SorobanRpc.Api.isSimulationError(simResult)) throw new Error(simResult.error);
+
+      const preparedTx = StellarSdk.SorobanRpc.assembleTransaction(tx, simResult).build();
+      const signedXdr  = await window.freighter.signTransaction(preparedTx.toXDR(), {
+        networkPassphrase: NETWORK_PASSPHRASE,
+      });
+
+      const signedTx = StellarSdk.TransactionBuilder.fromXDR(signedXdr, NETWORK_PASSPHRASE);
+      const sendResult = await server.sendTransaction(signedTx);
+
+      await waitForConfirmation(server, sendResult.hash);
+
+      document.getElementById("inputTitle").value  = "";
+      document.getElementById("inputAmount").value = "";
+      toast("Expense added successfully!", "success");
+      await loadExpenses();
+
+    } catch(e) {
+      toast("Failed to add: " + e.message, "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "+ Add";
+    }
+  }
+
+  // ── Delete Expense ───────────────────────────────────────
+  async function deleteExpense(id) {
+    const contractId = getContractId();
+    if (!walletAddress) { toast("Please connect your Freighter wallet first", "error"); return; }
+
+    toast("Deleting expense...");
+    try {
+      const server   = getServer();
+      const contract = new StellarSdk.Contract(contractId);
+      const account  = await server.getAccount(walletAddress);
+
+      const tx = new StellarSdk.TransactionBuilder(account, {
+        fee: "100000",
+        networkPassphrase: NETWORK_PASSPHRASE,
+      })
+        .addOperation(contract.call(
+          "delete_expense",
+          StellarSdk.nativeToScVal(BigInt(id), { type: "u64" }),
+        ))
+        .setTimeout(30)
+        .build();
+
+      const simResult = await server.simulateTransaction(tx);
+      if (StellarSdk.SorobanRpc.Api.isSimulationError(simResult)) throw new Error(simResult.error);
+
+      const preparedTx = StellarSdk.SorobanRpc.assembleTransaction(tx, simResult).build();
+      const signedXdr  = await window.freighter.signTransaction(preparedTx.toXDR(), {
+        networkPassphrase: NETWORK_PASSPHRASE,
+      });
+
+      const signedTx   = StellarSdk.TransactionBuilder.fromXDR(signedXdr, NETWORK_PASSPHRASE);
+      const sendResult = await server.sendTransaction(signedTx);
+      await waitForConfirmation(server, sendResult.hash);
+
+      toast("Expense deleted!", "success");
+      await loadExpenses();
+
+    } catch(e) {
+      toast("Failed to delete: " + e.message, "error");
+    }
+  }
+
+  // ── Wait for tx confirmation ─────────────────────────────
+  async function waitForConfirmation(server, hash) {
+    for (let i = 0; i < 20; i++) {
+      await new Promise(r => setTimeout(r, 1500));
+      const status = await server.getTransaction(hash);
+      if (status.status === "SUCCESS") return;
+      if (status.status === "FAILED")  throw new Error("Transaction failed");
+    }
+    throw new Error("Transaction timeout");
+  }
+</script>
+</body>
+</html>
