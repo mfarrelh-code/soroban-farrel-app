@@ -1,10 +1,10 @@
-# Stellar Expense Tracker DApp
+# Farrel Corp Expense Tracker DApp
 
-**Stellar Expense Tracker DApp** - Blockchain-Based Decentralized Personal Expense Management System
+**Farrel Corp Expense Tracker DApp** - Blockchain-Based Decentralized Personal Expense Management System
 
 ## Project Description
 
-Stellar Expense Tracker DApp is a decentralized smart contract solution built on the Stellar blockchain using Soroban SDK. It provides a secure, immutable platform for managing personal expenses directly on the blockchain. The contract ensures that your financial data is stored transparently and is only manageable through predefined smart contract functions, eliminating reliance on centralized database providers.
+Farrel Corp Expense Tracker DApp is a decentralized smart contract solution built on the Stellar blockchain using Soroban SDK. It provides a secure, immutable platform for managing personal expenses directly on the blockchain. The contract ensures that your financial data is stored transparently and is only manageable through predefined smart contract functions, eliminating reliance on centralized database providers.
 
 The system allows users to add expenses, view all recorded expenses, calculate total spending, and delete expenses — leveraging the efficiency and security of the Stellar network. Each expense is uniquely identified and stored within the contract's instance storage, ensuring data persistence and reliability.
 
@@ -109,4 +109,4 @@ stellar contract deploy \
 
 ---
 
-**Stellar Expense Tracker DApp** - Your Financial Records, Secured on the Blockchain
+**Farrel Corp Expense Tracker DApp** - Your Financial Records, Secured on the Blockchain
